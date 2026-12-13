@@ -1944,10 +1944,19 @@ open class DeckPicker :
      */
     private fun onFinishedStartup() {
         launchCatchingTask {
+            importBundledDecks()
             if (!automaticSync()) {
                 BackupPromptDialog.showIfAvailable(this@DeckPicker)
             }
         }
+    }
+
+    /** Imports the decks shipped with the app that have not been imported yet. See [BundledDecks]. */
+    private suspend fun importBundledDecks() {
+        val preferences = sharedPrefs()
+        if (BundledDecks.pending(this, preferences).isEmpty()) return
+        val imported = withProgress { withCol { BundledDecks.importPending(this@DeckPicker, preferences, this) } }
+        if (imported) updateDeckList()
     }
 
     private fun showProfileLoadFailureIfAny(): Boolean {
