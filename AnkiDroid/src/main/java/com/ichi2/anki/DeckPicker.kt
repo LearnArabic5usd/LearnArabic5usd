@@ -1951,11 +1951,16 @@ open class DeckPicker :
         }
     }
 
-    /** Imports the decks shipped with the app that have not been imported yet. See [BundledDecks]. */
+    /**
+     * Imports the decks shipped with the app that have not been imported yet. See [BundledDecks].
+     *
+     * Runs without a blocking progress dialog so the deck picker stays usable on first launch;
+     * the deck list refreshes once the import finishes.
+     */
     private suspend fun importBundledDecks() {
         val preferences = sharedPrefs()
         if (BundledDecks.pending(this, preferences).isEmpty()) return
-        val imported = withProgress { withCol { BundledDecks.importPending(this@DeckPicker, preferences, this) } }
+        val imported = withCol { BundledDecks.importPending(this@DeckPicker, preferences, this) }
         if (imported) updateDeckList()
     }
 
