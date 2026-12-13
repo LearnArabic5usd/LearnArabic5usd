@@ -78,7 +78,11 @@ object BundledDecks {
         context: Context,
         preferences: SharedPreferences,
     ) {
-        val bundled = context.assets.list(ASSET_DIRECTORY).orEmpty().toSet()
+        val bundled =
+            context.assets
+                .list(ASSET_DIRECTORY)
+                .orEmpty()
+                .toSet()
         preferences.edit { putStringSet(PREF_IMPORTED_BUNDLED_DECKS, bundled) }
     }
 

@@ -25,7 +25,11 @@ class NewCollectionPathTestRunner : AndroidJUnitRunner() {
         super.callApplicationOnCreate(app)
         // Keep the decks shipped with the app out of tests that open the deck picker.
         // Written directly, as release test builds may strip test-only helpers.
-        val bundled = app.assets.list(BundledDecks.ASSET_DIRECTORY).orEmpty().toSet()
+        val bundled =
+            app.assets
+                .list(BundledDecks.ASSET_DIRECTORY)
+                .orEmpty()
+                .toSet()
         app.sharedPrefs().edit(commit = true) { putStringSet(BundledDecks.PREF_IMPORTED_BUNDLED_DECKS, bundled) }
     }
 }
