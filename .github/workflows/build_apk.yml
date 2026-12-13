@@ -43,14 +43,41 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # With the SIGNING_KEYSTORE_BASE64 and SIGNING_PASSWORD secrets set, build a
+      # smaller release APK signed with the app's own key, so updates install over
+      # each other. Without them (for example on forks), build a debug APK.
+      - name: Prepare signing key
+        id: signing
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTOREPATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "type=release" >> "$GITHUB_OUTPUT"
+            echo "task=assemblePlayRelease" >> "$GITHUB_OUTPUT"
+          else
+            echo "No signing key secrets set: building a debug APK"
+            echo "type=debug" >> "$GITHUB_OUTPUT"
+            echo "task=assemblePlayDebug" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Assemble APK
+        env:
+          KEYSTOREPWD: ${{ secrets.SIGNING_PASSWORD }}
+          KEYPWD: ${{ secrets.SIGNING_PASSWORD }}
+          KEYALIAS: learnarabic
         # This makes sure we fetch gradle network resources with a retry
         uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         with:
           timeout_minutes: 40
           retry_wait_seconds: 60
           max_attempts: 3
-          command: ./gradlew :AnkiDroid:assemblePlayDebug --daemon
+          command: ./gradlew :AnkiDroid:${{ steps.signing.outputs.task }} -x lintVitalPlayRelease --daemon
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: List APKs
         run: find AnkiDroid/build/outputs/apk -name '*.apk' -exec ls -l {} +
@@ -61,12 +88,12 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: AnkiDroid-arm64-v8a
-          path: AnkiDroid/build/outputs/apk/play/debug/AnkiDroid-play-arm64-v8a-debug.apk
+          path: AnkiDroid/build/outputs/apk/play/${{ steps.signing.outputs.type }}/AnkiDroid-play-arm64-v8a-${{ steps.signing.outputs.type }}.apk
           if-no-files-found: error
 
       - name: Upload APK (armeabi-v7a, older phones)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: AnkiDroid-armeabi-v7a
-          path: AnkiDroid/build/outputs/apk/play/debug/AnkiDroid-play-armeabi-v7a-debug.apk
+          path: AnkiDroid/build/outputs/apk/play/${{ steps.signing.outputs.type }}/AnkiDroid-play-armeabi-v7a-${{ steps.signing.outputs.type }}.apk
           if-no-files-found: error
