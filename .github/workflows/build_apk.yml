@@ -55,9 +55,18 @@ jobs:
       - name: List APKs
         run: find AnkiDroid/build/outputs/apk -name '*.apk' -exec ls -l {} +
 
-      - name: Upload APK
+      # One artifact per phone CPU type, so each download holds a single APK.
+      # Most phones need arm64-v8a; armeabi-v7a is for older phones.
+      - name: Upload APK (arm64-v8a, most phones)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: AnkiDroid-apk
-          path: AnkiDroid/build/outputs/apk/**/*.apk
+          name: AnkiDroid-arm64-v8a
+          path: AnkiDroid/build/outputs/apk/play/debug/AnkiDroid-play-arm64-v8a-debug.apk
+          if-no-files-found: error
+
+      - name: Upload APK (armeabi-v7a, older phones)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: AnkiDroid-armeabi-v7a
+          path: AnkiDroid/build/outputs/apk/play/debug/AnkiDroid-play-armeabi-v7a-debug.apk
           if-no-files-found: error
