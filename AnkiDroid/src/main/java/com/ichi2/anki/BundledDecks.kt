@@ -68,6 +68,20 @@ object BundledDecks {
         return importedAny
     }
 
+    /**
+     * Records every bundled package as imported without importing it.
+     *
+     * Tests use this so a test that opens the deck picker starts from the collection it set up.
+     */
+    @VisibleForTesting
+    fun markAllImported(
+        context: Context,
+        preferences: SharedPreferences,
+    ) {
+        val bundled = context.assets.list(ASSET_DIRECTORY).orEmpty().toSet()
+        preferences.edit { putStringSet(PREF_IMPORTED_BUNDLED_DECKS, bundled) }
+    }
+
     private fun markImported(
         preferences: SharedPreferences,
         name: String,

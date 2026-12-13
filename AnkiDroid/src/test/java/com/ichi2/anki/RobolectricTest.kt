@@ -188,6 +188,9 @@ open class RobolectricTest(
         grantPermissions(Manifest.permission.INTERNET)
 
         AdaptionUtil.resetWebBrowserAvailabilityCacheForTests()
+
+        // Keep the decks shipped with the app out of tests that open the deck picker.
+        BundledDecks.markAllImported(targetContext, getPreferences())
     }
 
     @After

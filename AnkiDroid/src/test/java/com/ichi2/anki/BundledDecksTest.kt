@@ -23,6 +23,8 @@ class BundledDecksTest : RobolectricTest() {
         val collectionDirectory = assertNotNull(targetContext.getExternalFilesDir(null))
         getPreferences().edit {
             putString(CollectionHelper.PREF_COLLECTION_PATH, collectionDirectory.absolutePath)
+            // RobolectricTest marks the bundled decks as imported; start from a fresh install.
+            remove(BundledDecks.PREF_IMPORTED_BUNDLED_DECKS)
         }
     }
 
