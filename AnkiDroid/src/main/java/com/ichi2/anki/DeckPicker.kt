@@ -76,6 +76,7 @@ import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import anki.collection.OpChanges
+import anki.import_export.ImportAnkiPackageOptions
 import com.google.android.material.behavior.HideViewOnScrollBehavior
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -1944,10 +1945,25 @@ open class DeckPicker :
      */
     private fun onFinishedStartup() {
         launchCatchingTask {
+            importBundledDeck()
             if (!automaticSync()) {
                 BackupPromptDialog.showIfAvailable(this@DeckPicker)
             }
         }
+    }
+
+    /** Imports the deck shipped in assets the first time the app opens. */
+    private suspend fun importBundledDeck() {
+        val preferences = sharedPrefs()
+        if (preferences.getBoolean("bundledDeckImported", false)) return
+        val deck = File(cacheDir, "bundled_deck.apkg")
+        withCol {
+            assets.open("al_arabiya_book_1_part_1_v11.2.apkg").use { input -> deck.outputStream().use { input.copyTo(it) } }
+            importAnkiPackage(deck.path, ImportAnkiPackageOptions.getDefaultInstance())
+        }
+        deck.delete()
+        preferences.edit { putBoolean("bundledDeckImported", true) }
+        updateDeckList()
     }
 
     private fun showProfileLoadFailureIfAny(): Boolean {
