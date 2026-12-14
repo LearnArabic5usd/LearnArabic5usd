@@ -76,6 +76,7 @@ import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import anki.collection.OpChanges
+import anki.import_export.ImportAnkiPackageOptions
 import com.google.android.material.behavior.HideViewOnScrollBehavior
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -1944,24 +1945,25 @@ open class DeckPicker :
      */
     private fun onFinishedStartup() {
         launchCatchingTask {
-            importBundledDecks()
+            importBundledDeck()
             if (!automaticSync()) {
                 BackupPromptDialog.showIfAvailable(this@DeckPicker)
             }
         }
     }
 
-    /**
-     * Imports the decks shipped with the app that have not been imported yet. See [BundledDecks].
-     *
-     * Runs without a blocking progress dialog so the deck picker stays usable on first launch;
-     * the deck list refreshes once the import finishes.
-     */
-    private suspend fun importBundledDecks() {
+    /** Imports the deck shipped in assets the first time the app opens. */
+    private suspend fun importBundledDeck() {
         val preferences = sharedPrefs()
-        if (BundledDecks.pending(this, preferences).isEmpty()) return
-        val imported = withCol { BundledDecks.importPending(this@DeckPicker, preferences, this) }
-        if (imported) updateDeckList()
+        if (preferences.getBoolean("bundledDeckImported", false)) return
+        val deck = File(cacheDir, "bundled_deck.apkg")
+        withCol {
+            assets.open("al_arabiya_book_1_part_1_v11.2.apkg").use { input -> deck.outputStream().use { input.copyTo(it) } }
+            importAnkiPackage(deck.path, ImportAnkiPackageOptions.getDefaultInstance())
+        }
+        deck.delete()
+        preferences.edit { putBoolean("bundledDeckImported", true) }
+        updateDeckList()
     }
 
     private fun showProfileLoadFailureIfAny(): Boolean {
